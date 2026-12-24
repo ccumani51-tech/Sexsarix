@@ -98,7 +98,7 @@ async fn main() {
         clear_background(BG);
         let w = screen_width();
         let h = screen_height();
-        let scale = (w / 390.0).clamp(0.82, 1.15);
+        let scale = (w / 390.0).min(h / 810.0).clamp(0.78, 1.15);
         let margin = 18.0 * scale;
         let content_w = w - margin * 2.0;
         let top = 28.0 * scale;
