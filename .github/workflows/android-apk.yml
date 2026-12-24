@@ -59,7 +59,7 @@ jobs:
           echo "Pinned Rust, Android SDK 35 and NDK are ready."
 
       - name: Install Rust-1.95-compatible Macroquad Android packager
-        run: cargo +1.95.0 install --git https://github.com/hoklims/cargo-quad-apk --package cargo-quad-apk
+        run: cargo +1.95.0 install --git https://github.com/hoklims/cargo-quad-apk cargo-quad-apk
 
       - name: Build Android APK
         run: cargo +1.95.0 quad-apk build --release
