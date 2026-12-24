@@ -175,7 +175,7 @@ async fn main() {
         label(&status, margin + 2.0 * scale, status_y + 23.0 * scale, 11.0 * scale, WHITE, font_ref);
         label("Not: Mevcut Roblox oturumunu otomatik okuyamaz.", margin + 2.0 * scale, status_y + 52.0 * scale, 10.0 * scale, MUTED, font_ref);
         label("Cookie veya şifre istemez; hesap bilgilerine erişmez.", margin + 2.0 * scale, status_y + 69.0 * scale, 10.0 * scale, MUTED, font_ref);
-        label("SEXARİXSTRAP  •  v0.1.0", margin + 2.0 * scale, (h - 12.0 * scale).max(status_y + 88.0 * scale), 9.0 * scale, MUTED, font_ref);
+        label("SEXARİXSTRAP  •  v0.1.0", margin + 2.0 * scale, (h - 34.0 * scale).max(status_y + 88.0 * scale), 9.0 * scale, MUTED, font_ref);
 
         // Touch/mouse interaction
         if is_mouse_button_pressed(MouseButton::Left) {
@@ -183,11 +183,14 @@ async fn main() {
             let point = vec2(mx, my);
             if place_rect.contains(point) {
                 active = 0;
+                miniquad::window::show_keyboard(true);
                 copied = false;
             } else if job_rect.contains(point) {
                 active = 1;
+                miniquad::window::show_keyboard(true);
                 copied = false;
             } else if action_rect.contains(point) {
+                miniquad::window::show_keyboard(false);
                 if clean_id(&place_id) && !job_id.trim().is_empty() {
                     generated = format!(
                         "roblox://experiences/start?placeId={}&gameInstanceId={}",
@@ -202,6 +205,7 @@ async fn main() {
             } else if !generated.is_empty() {
                 let copy_rect = Rect::new(result_rect.x + result_rect.w - 98.0 * scale, result_rect.y + 73.0 * scale, 84.0 * scale, 25.0 * scale);
                 if copy_rect.contains(point) {
+                    miniquad::window::show_keyboard(false);
                     miniquad::window::clipboard_set(&generated);
                     copied = true;
                     status = "Bağlantı panoya kopyalandı.".to_string();
