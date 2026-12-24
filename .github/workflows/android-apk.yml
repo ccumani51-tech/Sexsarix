@@ -6,6 +6,7 @@ on:
     paths:
       - "Cargo.toml"
       - "src/**"
+      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
@@ -53,6 +54,19 @@ jobs:
           test -d "$ANDROID_HOME/build-tools/35.0.0"
           test -x "$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android23-clang"
           echo "Android SDK 35 and NDK are ready."
+
+      - name: Add Android NDK binutils compatibility aliases
+        shell: bash
+        run: |
+          set -euo pipefail
+          TOOLCHAIN_BIN="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for tool in ar ranlib nm strip; do
+            if [ -x "$TOOLCHAIN_BIN/llvm-$tool" ]; then
+              ln -sf "llvm-$tool" "$TOOLCHAIN_BIN/aarch64-linux-android-$tool"
+            fi
+          done
+          test -x "$TOOLCHAIN_BIN/aarch64-linux-android-ar"
+          "$TOOLCHAIN_BIN/aarch64-linux-android-ar" --version
 
       - name: Install Macroquad Android packager
         run: cargo install cargo-quad-apk --locked
