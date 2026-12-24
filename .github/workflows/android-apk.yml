@@ -24,9 +24,10 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Install stable Rust and Android target
+      - name: Install pinned Rust toolchain and Android target
         uses: dtolnay/rust-toolchain@stable
         with:
+          toolchain: 1.95.0
           targets: aarch64-linux-android
 
       - name: Set up Android SDK
@@ -47,45 +48,30 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          rustc --version
-          cargo --version
-          rustup target list --installed
+          rustc +1.95.0 --version
+          cargo +1.95.0 --version
+          rustup target list --toolchain 1.95.0 --installed
           test -d "$ANDROID_HOME/platforms/android-35"
           test -d "$ANDROID_HOME/build-tools/35.0.0"
           test -x "$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android23-clang"
-          echo "Android SDK 35 and NDK are ready."
+          test -x "$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
+          test -x "$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/ld.lld"
+          echo "Pinned Rust, Android SDK 35 and NDK are ready."
 
-      - name: Add Android NDK binutils compatibility aliases
-        shell: bash
-        run: |
-          set -euo pipefail
-          TOOLCHAIN_BIN="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          for tool in ar ranlib nm strip; do
-            if [ -x "$TOOLCHAIN_BIN/llvm-$tool" ]; then
-              ln -sf "llvm-$tool" "$TOOLCHAIN_BIN/aarch64-linux-android-$tool"
-            fi
-          done
-          test -x "$TOOLCHAIN_BIN/ld.lld"
-          ln -sf ld.lld "$TOOLCHAIN_BIN/aarch64-linux-android-ld"
-          test -x "$TOOLCHAIN_BIN/aarch64-linux-android-ar"
-          test -x "$TOOLCHAIN_BIN/aarch64-linux-android-ld"
-          "$TOOLCHAIN_BIN/aarch64-linux-android-ar" --version
-          "$TOOLCHAIN_BIN/aarch64-linux-android-ld" --version
-
-      - name: Install Macroquad Android packager
-        run: cargo install cargo-quad-apk --locked
+      - name: Install Rust-1.95-compatible Macroquad Android packager
+        run: cargo +1.95.0 install --git https://github.com/hoklims/cargo-quad-apk
 
       - name: Build Android APK
-        run: cargo quad-apk build --release
+        run: cargo +1.95.0 quad-apk build --release
 
       - name: Verify and stage APK
         shell: bash
         run: |
           set -euo pipefail
-          APK_PATH="$(find target -type f -name '*.apk' -print -quit)"
+          APK_PATH="$(find target/android-artifacts/release/apk -type f -name '*.apk' -print -quit)"
           if [ -z "$APK_PATH" ]; then
-            echo "ERROR: APK build completed but no APK was found under target/."
-            find target -maxdepth 7 -type f | sort | tail -n 100
+            echo "ERROR: APK build completed but no APK was found in the expected output directory."
+            find target -maxdepth 8 -type f | sort | tail -n 100
             exit 1
           fi
           mkdir -p dist
