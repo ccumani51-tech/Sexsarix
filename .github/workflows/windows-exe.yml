@@ -1,0 +1,29 @@
+name: Build SEXARIXSTRAP for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "Cargo.toml"
+      - "src/**"
+      - ".github/workflows/windows-exe.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Build release EXE
+        run: cargo build --release
+      - name: Upload Windows EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: SEXARIXSTRAP-Windows-x64
+          path: target/release/sexarixstrap.exe
+          if-no-files-found: error
