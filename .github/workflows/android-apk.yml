@@ -34,11 +34,11 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android platform, build tools, and NDK
+      - name: Install Android platforms, build tools, and NDK
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          sdkmanager --install "platforms;android-30" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
@@ -52,10 +52,11 @@ jobs:
           rustc --version
           cargo --version
           rustup target list --installed
+          test -d "$ANDROID_SDK_ROOT/platforms/android-30"
           test -d "$ANDROID_SDK_ROOT/platforms/android-35"
           test -d "$ANDROID_SDK_ROOT/build-tools/35.0.0"
           test -x "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android23-clang"
-          echo "Android SDK, API 35, build-tools, and NDK are ready."
+          echo "Android SDK platforms 30/35, build-tools, and NDK are ready."
 
       - name: Install cargo-apk
         run: cargo install cargo-apk --locked
