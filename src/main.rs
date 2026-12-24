@@ -1,5 +1,4 @@
 use macroquad::prelude::*;
-use std::fs;
 
 const BG: Color = Color::new(0.039, 0.039, 0.043, 1.0);
 const PANEL: Color = Color::new(0.067, 0.067, 0.075, 1.0);
@@ -85,11 +84,8 @@ fn visible_tail(value: &str, max_chars: usize) -> &str {
 
 #[macroquad::main(window_conf)]
 async fn main() {
-    // Android ships Roboto with full Turkish Latin character coverage.
-    // Load it from the system font directory; retain Macroquad's fallback on other platforms.
-    let font = fs::read("/system/fonts/Roboto-Regular.ttf")
-        .ok()
-        .and_then(|bytes| load_ttf_font_from_bytes(&bytes).ok());
+    // Embedded Roboto Regular includes Latin Extended glyphs used by Turkish text.
+    let font = load_ttf_font_from_bytes(include_bytes!("../assets/Roboto-Regular.ttf")).ok();
 
     let mut place_id = String::new();
     let mut job_id = String::new();
