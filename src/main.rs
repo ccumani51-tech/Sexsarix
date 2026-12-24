@@ -84,7 +84,7 @@ fn visible_tail(value: &str, max_chars: usize) -> &str {
 
 #[macroquad::main(window_conf)]
 async fn main() {
-    // Embedded Roboto Regular includes Latin Extended glyphs used by Turkish text.
+    // Embedded Roboto Regular (Apache 2.0) includes Turkish Latin Extended glyphs.
     let font = load_ttf_font_from_bytes(include_bytes!("../assets/Roboto-Regular.ttf")).ok();
 
     let mut place_id = String::new();
