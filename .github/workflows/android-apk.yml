@@ -65,8 +65,12 @@ jobs:
               ln -sf "llvm-$tool" "$TOOLCHAIN_BIN/aarch64-linux-android-$tool"
             fi
           done
+          test -x "$TOOLCHAIN_BIN/ld.lld"
+          ln -sf ld.lld "$TOOLCHAIN_BIN/aarch64-linux-android-ld"
           test -x "$TOOLCHAIN_BIN/aarch64-linux-android-ar"
+          test -x "$TOOLCHAIN_BIN/aarch64-linux-android-ld"
           "$TOOLCHAIN_BIN/aarch64-linux-android-ar" --version
+          "$TOOLCHAIN_BIN/aarch64-linux-android-ld" --version
 
       - name: Install Macroquad Android packager
         run: cargo install cargo-quad-apk --locked
