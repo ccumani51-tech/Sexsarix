@@ -6,7 +6,6 @@ on:
     paths:
       - "Cargo.toml"
       - "src/**"
-      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
@@ -34,15 +33,13 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android platforms, build tools, and NDK
+      - name: Install Android SDK and NDK
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager --install "platforms;android-30" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
           echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
           echo "$ANDROID_SDK_ROOT/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin" >> "$GITHUB_PATH"
 
       - name: Verify Android toolchain
@@ -52,17 +49,16 @@ jobs:
           rustc --version
           cargo --version
           rustup target list --installed
-          test -d "$ANDROID_SDK_ROOT/platforms/android-30"
-          test -d "$ANDROID_SDK_ROOT/platforms/android-35"
-          test -d "$ANDROID_SDK_ROOT/build-tools/35.0.0"
-          test -x "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android23-clang"
-          echo "Android SDK platforms 30/35, build-tools, and NDK are ready."
+          test -d "$ANDROID_HOME/platforms/android-35"
+          test -d "$ANDROID_HOME/build-tools/35.0.0"
+          test -x "$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android23-clang"
+          echo "Android SDK 35 and NDK are ready."
 
-      - name: Install cargo-apk
-        run: cargo install cargo-apk --locked
+      - name: Install Macroquad Android packager
+        run: cargo install cargo-quad-apk --locked
 
       - name: Build Android APK
-        run: cargo apk build --release --target aarch64-linux-android
+        run: cargo quad-apk build --release
 
       - name: Verify and stage APK
         shell: bash
@@ -70,12 +66,13 @@ jobs:
           set -euo pipefail
           APK_PATH="$(find target -type f -name '*.apk' -print -quit)"
           if [ -z "$APK_PATH" ]; then
-            echo "ERROR: cargo-apk completed but no APK was found under target/."
-            find target -maxdepth 6 -type f | sort | tail -n 100
+            echo "ERROR: APK build completed but no APK was found under target/."
+            find target -maxdepth 7 -type f | sort | tail -n 100
             exit 1
           fi
           mkdir -p dist
           cp "$APK_PATH" dist/SEXARIXSTRAP.apk
+          test -s dist/SEXARIXSTRAP.apk
           ls -lh dist/SEXARIXSTRAP.apk
 
       - name: Upload Android APK
