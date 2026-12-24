@@ -11,34 +11,76 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: sexarixstrap-android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-android:
+    name: Build Android APK (arm64)
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
       - name: Install stable Rust and Android target
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: |
-            platform-tools
-            platforms;android-30
-      - name: Install Android NDK
+          packages: platform-tools
+
+      - name: Install Android platform, build tools, and NDK
+        shell: bash
         run: |
-          sdkmanager "ndk;27.2.12479018"
+          set -euo pipefail
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
           echo "$ANDROID_SDK_ROOT/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin" >> "$GITHUB_PATH"
+
+      - name: Verify Android toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustc --version
+          cargo --version
+          rustup target list --installed
+          test -d "$ANDROID_SDK_ROOT/platforms/android-35"
+          test -d "$ANDROID_SDK_ROOT/build-tools/35.0.0"
+          test -x "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android23-clang"
+          echo "Android SDK, API 35, build-tools, and NDK are ready."
+
       - name: Install cargo-apk
         run: cargo install cargo-apk --locked
+
       - name: Build Android APK
         run: cargo apk build --release --target aarch64-linux-android
+
+      - name: Verify and stage APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_PATH="$(find target -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK_PATH" ]; then
+            echo "ERROR: cargo-apk completed but no APK was found under target/."
+            find target -maxdepth 6 -type f | sort | tail -n 100
+            exit 1
+          fi
+          mkdir -p dist
+          cp "$APK_PATH" dist/SEXARIXSTRAP.apk
+          ls -lh dist/SEXARIXSTRAP.apk
+
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
           name: SEXARIXSTRAP-Android-APK
-          path: target/**/apk/*.apk
+          path: dist/SEXARIXSTRAP.apk
           if-no-files-found: error
+          retention-days: 14
