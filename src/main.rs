@@ -16,6 +16,7 @@ fn window_conf() -> Conf {
         window_height: 860,
         high_dpi: true,
         fullscreen: false,
+        window_resizable: true,
         ..Default::default()
     }
 }
@@ -82,6 +83,27 @@ fn visible_tail(value: &str, max_chars: usize) -> &str {
     }
 }
 
+fn append_clipboard(target: &mut String, numeric_only: bool) -> bool {
+    let Some(clipboard) = miniquad::window::clipboard_get() else {
+        return false;
+    };
+    let room = 120usize.saturating_sub(target.chars().count());
+    if room == 0 {
+        return false;
+    }
+    let pasted: String = clipboard
+        .chars()
+        .filter(|c| !c.is_control() && !c.is_whitespace())
+        .filter(|c| !numeric_only || c.is_ascii_digit())
+        .take(room)
+        .collect();
+    if pasted.is_empty() {
+        return false;
+    }
+    target.push_str(&pasted);
+    true
+}
+
 #[macroquad::main(window_conf)]
 async fn main() {
     // Embedded Roboto Regular (Apache 2.0) includes Turkish Latin Extended glyphs.
@@ -93,6 +115,10 @@ async fn main() {
     let mut generated = String::new();
     let mut status = "Place ID sayısal, Job ID dolu olmalı.".to_string();
     let mut copied = false;
+    let mut fullscreen = cfg!(target_os = "android");
+    if fullscreen {
+        miniquad::window::set_fullscreen(true);
+    }
 
     loop {
         clear_background(BG);
@@ -110,11 +136,11 @@ async fn main() {
         label("S", logo.x + 13.0 * scale, logo.y + 34.0 * scale, 30.0 * scale, WHITE, font_ref);
         label("SEXARİXSTRAP", logo.x + logo.w + 12.0 * scale, top + 21.0 * scale, 20.0 * scale, WHITE, font_ref);
         label("Android Rust Edition", logo.x + logo.w + 13.0 * scale, top + 40.0 * scale, 11.5 * scale, MUTED, font_ref);
-        let ready_w = 74.0 * scale;
-        let ready = Rect::new(w - margin - ready_w, top + 8.0 * scale, ready_w, 30.0 * scale);
-        rounded_rect(ready, 15.0 * scale, PANEL, Some(BORDER));
-        draw_circle(ready.x + 12.0 * scale, ready.y + 15.0 * scale, 3.0 * scale, GREEN);
-        label("Hazır", ready.x + 22.0 * scale, ready.y + 19.5 * scale, 11.0 * scale, WHITE, font_ref);
+        let fullscreen_w = 106.0 * scale;
+        let fullscreen_rect = Rect::new(w - margin - fullscreen_w, top + 8.0 * scale, fullscreen_w, 30.0 * scale);
+        rounded_rect(fullscreen_rect, 15.0 * scale, PANEL, Some(BORDER));
+        draw_circle(fullscreen_rect.x + 12.0 * scale, fullscreen_rect.y + 15.0 * scale, 3.0 * scale, GREEN);
+        centered(if fullscreen { "PENCERE" } else { "TAM EKRAN" }, Rect::new(fullscreen_rect.x + 20.0 * scale, fullscreen_rect.y, fullscreen_rect.w - 25.0 * scale, fullscreen_rect.h), 10.0 * scale, WHITE, font_ref);
 
         // Hero card
         let hero_y = top + 68.0 * scale;
@@ -130,16 +156,22 @@ async fn main() {
         label("PLACE ID", margin + 2.0 * scale, fields_y, 11.5 * scale, MUTED, font_ref);
         let place_rect = Rect::new(margin, fields_y + 10.0 * scale, content_w, 50.0 * scale);
         rounded_rect(place_rect, 10.0 * scale, FIELD, Some(if active == 0 { Color::new(0.42, 0.42, 0.45, 1.0) } else { BORDER }));
-        let place_text = if place_id.is_empty() { "Place ID gir..." } else { visible_tail(&place_id, 34) };
-        label(place_text, place_rect.x + 14.0 * scale, place_rect.y + 31.0 * scale, 14.0 * scale, if place_id.is_empty() { MUTED } else { WHITE }, font_ref);
+        let place_paste_rect = Rect::new(place_rect.x + place_rect.w - 94.0 * scale, place_rect.y + 8.0 * scale, 84.0 * scale, 34.0 * scale);
+        rounded_rect(place_paste_rect, 7.0 * scale, Color::new(0.12, 0.12, 0.135, 1.0), Some(BORDER));
+        centered("YAPIŞTIR", place_paste_rect, 9.0 * scale, WHITE, font_ref);
+        let place_text = if place_id.is_empty() { "Place ID gir..." } else { visible_tail(&place_id, 22) };
+        label(place_text, place_rect.x + 14.0 * scale, place_rect.y + 31.0 * scale, 13.0 * scale, if place_id.is_empty() { MUTED } else { WHITE }, font_ref);
 
         // Job ID input
         let job_label_y = fields_y + 84.0 * scale;
         label("JOB ID", margin + 2.0 * scale, job_label_y, 11.5 * scale, MUTED, font_ref);
         let job_rect = Rect::new(margin, job_label_y + 10.0 * scale, content_w, 50.0 * scale);
         rounded_rect(job_rect, 10.0 * scale, FIELD, Some(if active == 1 { Color::new(0.42, 0.42, 0.45, 1.0) } else { BORDER }));
-        let job_text = if job_id.is_empty() { "Sunucu Job ID gir..." } else { visible_tail(&job_id, 34) };
-        label(job_text, job_rect.x + 14.0 * scale, job_rect.y + 31.0 * scale, 14.0 * scale, if job_id.is_empty() { MUTED } else { WHITE }, font_ref);
+        let job_paste_rect = Rect::new(job_rect.x + job_rect.w - 94.0 * scale, job_rect.y + 8.0 * scale, 84.0 * scale, 34.0 * scale);
+        rounded_rect(job_paste_rect, 7.0 * scale, Color::new(0.12, 0.12, 0.135, 1.0), Some(BORDER));
+        centered("YAPIŞTIR", job_paste_rect, 9.0 * scale, WHITE, font_ref);
+        let job_text = if job_id.is_empty() { "Sunucu Job ID gir..." } else { visible_tail(&job_id, 22) };
+        label(job_text, job_rect.x + 14.0 * scale, job_rect.y + 31.0 * scale, 13.0 * scale, if job_id.is_empty() { MUTED } else { WHITE }, font_ref);
 
         // Main action
         let action_y = job_rect.y + 66.0 * scale;
@@ -177,7 +209,28 @@ async fn main() {
         if is_mouse_button_pressed(MouseButton::Left) {
             let (mx, my) = mouse_position();
             let point = vec2(mx, my);
-            if place_rect.contains(point) {
+            if fullscreen_rect.contains(point) {
+                fullscreen = !fullscreen;
+                miniquad::window::set_fullscreen(fullscreen);
+            } else if place_paste_rect.contains(point) {
+                active = 0;
+                if append_clipboard(&mut place_id, true) {
+                    status = "Place ID panodan yapıştırıldı.".to_string();
+                    copied = false;
+                } else {
+                    status = "Panoda sayısal Place ID bulunamadı.".to_string();
+                }
+                miniquad::window::show_keyboard(true);
+            } else if job_paste_rect.contains(point) {
+                active = 1;
+                if append_clipboard(&mut job_id, false) {
+                    status = "Job ID panodan yapıştırıldı.".to_string();
+                    copied = false;
+                } else {
+                    status = "Panoda yapıştırılacak metin bulunamadı.".to_string();
+                }
+                miniquad::window::show_keyboard(true);
+            } else if place_rect.contains(point) {
                 active = 0;
                 miniquad::window::show_keyboard(true);
                 copied = false;
@@ -207,6 +260,27 @@ async fn main() {
                     status = "Bağlantı panoya kopyalandı.".to_string();
                 }
             }
+        }
+
+        if (is_key_down(KeyCode::LeftControl) || is_key_down(KeyCode::RightControl))
+            && is_key_pressed(KeyCode::V)
+        {
+            let target = if active == 0 { &mut place_id } else { &mut job_id };
+            let ok = append_clipboard(target, active == 0);
+            status = if ok {
+                "Panodan yapıştırıldı.".to_string()
+            } else {
+                "Panoda uygun metin bulunamadı.".to_string()
+            };
+            copied = false;
+        }
+        if is_key_pressed(KeyCode::F11) {
+            fullscreen = !fullscreen;
+            miniquad::window::set_fullscreen(fullscreen);
+        }
+        if is_key_pressed(KeyCode::Escape) && fullscreen {
+            fullscreen = false;
+            miniquad::window::set_fullscreen(false);
         }
 
         while let Some(c) = get_char_pressed() {
